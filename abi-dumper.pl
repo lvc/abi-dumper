@@ -61,6 +61,7 @@ my $EU_READELF = "eu-readelf";
 my $EU_READELF_L = $LOCALE." ".$EU_READELF;
 my $OBJDUMP = "objdump";
 my $CTAGS = "ctags";
+my $CTAGS = $ENV{"CTAGS"} ? $ENV{"CTAGS"} : "ctags";
 my $EXUBERANT_CTAGS = 0;
 my $GPP = "g++";
 
