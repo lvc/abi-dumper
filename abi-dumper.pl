@@ -106,7 +106,7 @@ More info: $CmdName --help\n";
 
 if($#ARGV==-1)
 {
-    printMsg("INFO", $ShortUsage);
+    print $ShortUsage."\n";
     exit(0);
 }
 
@@ -332,7 +332,7 @@ EXTRA OPTIONS:
 ";
 
 sub helpMsg() {
-    printMsg("INFO", $HelpMessage);
+    print $HelpMessage."\n";
 }
 
 my %Cache;
@@ -500,13 +500,7 @@ sub printMsg($$)
     if($Type!~/_C\Z/) {
         $Msg .= "\n";
     }
-    if($Type eq "ERROR"
-    or $Type eq "WARNING") {
-        print STDERR $Msg;
-    }
-    else {
-        print $Msg;
-    }
+    print STDERR $Msg;
 }
 
 sub exitStatus($$)
@@ -6724,16 +6718,16 @@ sub scenario()
     }
     if($ShowVersion)
     {
-        printMsg("INFO", "ABI Dumper $TOOL_VERSION EE");
-        printMsg("INFO", "Copyright (C) 2025 Andrey Ponomarenko's ABI Laboratory");
-        printMsg("INFO", "License: GNU LGPL 2.1 <http://www.gnu.org/licenses/>");
-        printMsg("INFO", "This program is free software: you can redistribute it and/or modify it.\n");
-        printMsg("INFO", "Written by Andrey Ponomarenko.");
+        print "ABI Dumper $TOOL_VERSION EE\n";
+        print "Copyright (C) 2025 Andrey Ponomarenko's ABI Laboratory\n";
+        print "License: GNU LGPL 2.1 <http://www.gnu.org/licenses/>\n";
+        print "This program is free software: you can redistribute it and/or modify it.\n\n";
+        print "Written by Andrey Ponomarenko.\n";
         exit(0);
     }
     if($DumpVersion)
     {
-        printMsg("INFO", $TOOL_VERSION);
+        print $TOOL_VERSION."\n";
         exit(0);
     }
     
