@@ -1291,8 +1291,13 @@ sub readDWARFInfo($)
             $Offset = $1;
         }
         elsif($Offset and /\A\s+\[\s*\w+\]\s*(.+)\Z/)
-        { # F34
-            $DebugLoc{$Offset} = $1;
+        { # F34: a .debug_loclists entry lists ranges in ascending PC order.
+          # Keep the first (function-entry) range's location -- that holds the
+          # ABI-mandated argument register. Overwriting would leave the last
+          # range, where the value may have been moved to a scratch register.
+            if(not defined $DebugLoc{$Offset}) {
+                $DebugLoc{$Offset} = $1;
+            }
         }
     }
     close(LOC);

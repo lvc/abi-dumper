@@ -24,7 +24,7 @@ GCC   = gcc
 VARIANTS := clang-dwarf-4 clang-dwarf-5 gcc-dwarf-4 gcc-dwarf-5
 NORMS    := $(VARIANTS:%=build/%/abi.norm)
 
-test: $(NORMS)
+test: $(NORMS) loclists
 	diff -u build/gcc-dwarf-4/abi.norm build/clang-dwarf-4/abi.norm
 	diff -u build/gcc-dwarf-5/abi.norm build/clang-dwarf-5/abi.norm
 	@echo "PASS: clang and gcc produce identical normalised abi-dumper output at DWARF 4 and 5"
@@ -44,7 +44,22 @@ build/%/abi.dump: build/%/libabi_dwarf.so
 build/%/abi.norm: build/%/abi.dump normalize.pl
 	perl normalize.pl $< >$@
 
+# Regression test: a parameter whose DWARF 5 .debug_loclists location
+# spans several PC ranges must be reported in its function-entry (ABI)
+# register, not a register it is later moved to. Needs an optimised,
+# DWARF-5 build so the location list has more than one range.
+build/loclists/libloclists_entry.so: loclists_entry.c
+	@mkdir -p $(@D)
+	$(GCC) -Og -gdwarf-5 -shared -fPIC -o $@ $<
+
+build/loclists/abi.dump: build/loclists/libloclists_entry.so
+	perl ../abi-dumper.pl $< -o $@ -lver 0
+
+loclists: build/loclists/abi.dump check_entry_reg.pl
+	perl check_entry_reg.pl $< probe 0=rdi 1=rsi
+	@echo "PASS: .debug_loclists parameters use their ABI entry registers"
+
 clean:
 	rm -rf build
 
-.PHONY: test clean
+.PHONY: test clean loclists
