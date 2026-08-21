@@ -11,6 +11,7 @@ Contents
 3. [ Usage                 ](#usage)
 4. [ Filter public ABI     ](#filter-public-abi)
 5. [ Check for ABI changes ](#check-for-abi-changes)
+6. [ Tests                 ](#tests)
 
 About
 -----
@@ -78,3 +79,13 @@ Check for ABI changes
     abi-dumper libTest.so.0 -o ABIv0.dump
     abi-dumper libTest.so.1 -o ABIv1.dump
     abi-compliance-checker -l libTest -old ABIv0.dump -new ABIv1.dump
+
+Tests
+-----
+
+    make -C tests
+
+Builds a small shared library with both `clang` and `gcc` at DWARF
+versions 4 and 5, runs `abi-dumper` against each, and asserts that the
+normalised dumps are identical. Override the compilers via
+`make -C tests CLANG=clang-19 GCC=gcc-13`.

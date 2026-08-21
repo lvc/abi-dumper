@@ -1291,8 +1291,13 @@ sub readDWARFInfo($)
             $Offset = $1;
         }
         elsif($Offset and /\A\s+\[\s*\w+\]\s*(.+)\Z/)
-        { # F34
-            $DebugLoc{$Offset} = $1;
+        { # F34: a .debug_loclists entry lists ranges in ascending PC order.
+          # Keep the first (function-entry) range's location -- that holds the
+          # ABI-mandated argument register. Overwriting would leave the last
+          # range, where the value may have been moved to a scratch register.
+            if(not defined $DebugLoc{$Offset}) {
+                $DebugLoc{$Offset} = $1;
+            }
         }
     }
     close(LOC);
@@ -1603,8 +1608,19 @@ sub readDWARFDump($$)
             }
             else
             {
-                $Val=~s/\A\(\w+\)\s*//;
-                
+                if($Val=~/\A\(sdata\)\s+-?\d+\s+\((-?\d+)\)\Z/)
+                { # eu-readelf renders DW_FORM_sdata as
+                  #   "(sdata) RAW (SIGNED)"
+                  # where RAW is the unsigned u64 reinterpretation and
+                  # SIGNED is the signed value. Take the signed value so
+                  # negative enumerators (e.g. -1) round-trip cleanly.
+                    $Val = $1;
+                }
+                else
+                {
+                    $Val=~s/\A\(\w+\)\s*//;
+                }
+
                 if(substr($Val, 0, 1) eq "{"
                 and $Val=~/{(.+)}/)
                 { # {ID}
@@ -2391,7 +2407,14 @@ sub readABI()
             if((my $Bound = $DWARF_Info{$ID}{"upper_bound"}) ne "") {
                 $ArrayCount{$Scope} = $Bound + 1;
             }
-            
+            elsif((my $Count = $DWARF_Info{$ID}{"count"}) ne "") {
+                # DWARF 5 sec. 5.13: a subrange may carry DW_AT_count
+                # (number of elements) in place of DW_AT_upper_bound
+                # (highest index). Clang emits DW_AT_count for C arrays;
+                # gcc emits DW_AT_upper_bound. Both are spec-conformant.
+                $ArrayCount{$Scope} = $Count;
+            }
+
             # free memory
             delete($DWARF_Info{$ID});
         }
